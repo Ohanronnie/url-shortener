@@ -14,7 +14,7 @@ pub struct Claims {
 pub fn create_jwt(user_id: String) -> anyhow::Result<String> {
     let secret = env::var("JWT_SECRET")?;
     let expiration = Utc::now()
-        .checked_add_signed(Duration::seconds(10))
+        .checked_add_signed(Duration::days(30))
         .unwrap()
         .timestamp() as usize;
 

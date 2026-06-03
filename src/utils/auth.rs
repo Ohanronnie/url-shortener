@@ -1,5 +1,4 @@
-use std::future::{Ready, ready};
-
+use crate::utils::jwt::verify_jwt;
 use actix_web::{
     FromRequest, HttpMessage, HttpResponse, Result,
     body::BoxBody,
@@ -7,8 +6,7 @@ use actix_web::{
     error::{ErrorBadRequest, ErrorUnauthorized},
     middleware::Next,
 };
-
-use crate::utils::jwt::verify_jwt;
+use std::future::{Ready, ready};
 
 #[derive(Clone, Debug)]
 pub struct AuthUser {
@@ -51,7 +49,9 @@ fn auth_guard(authorization: &str) -> actix_web::Result<AuthUser> {
         )));
     }
     let token = *token.unwrap();
-    let claims = verify_jwt(token).map_err(|_| ErrorUnauthorized(serde_json::json!({"message": "Invalid or expired token"})))?;
+    let claims = verify_jwt(token).map_err(|_| {
+        ErrorUnauthorized(serde_json::json!({"message": "Invalid or expired token"}))
+    })?;
 
     return Ok(AuthUser {
         user_id: claims.sub.parse().unwrap(),

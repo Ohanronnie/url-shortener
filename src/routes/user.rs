@@ -1,6 +1,6 @@
 use actix_web::{
-    HttpResponse, Result, 
-    error::{ ErrorInternalServerError},
+    HttpResponse, Result,
+    error::ErrorInternalServerError,
     get, patch,
     web::{self, Json},
 };
@@ -17,8 +17,7 @@ use crate::{
 
 #[get("/")]
 pub async fn get_user(user: AuthUser, state: web::Data<AppState>) -> Result<HttpResponse> {
-    let user_id = user
-        .user_id;
+    let user_id = user.user_id;
     let record = query!(
         "SELECT id, first_name, last_name, email FROM users WHERE id = $1",
         &user_id
@@ -45,8 +44,7 @@ pub async fn modify_user(
     state: web::Data<AppState>,
     body: Json<PatchUser>,
 ) -> Result<HttpResponse> {
-    let user_id = user
-        .user_id;
+    let user_id = user.user_id;
     let body = body.into_inner();
     let mut password: Option<String> = None;
 

@@ -1,17 +1,15 @@
-use crate::utils::jwt::{create_jwt};
-use crate::utils::password::{ hash_password, verify_password};
+use crate::utils::jwt::create_jwt;
+use crate::utils::password::{hash_password, verify_password};
 use crate::{AppState, ErrorResponse};
 
-
-use actix_web::error::{ErrorInternalServerError};
+use actix_web::error::ErrorInternalServerError;
 
 use actix_web::{
-    HttpResponse, Result, error, 
-    post,
+    HttpResponse, Result, error, post,
     web::{Data, Json},
 };
 
-use serde::{Deserialize};
+use serde::Deserialize;
 use sqlx::query;
 
 #[derive(Deserialize, Debug)]
