@@ -1,23 +1,19 @@
-use std::future::{Ready, ready};
-
-use crate::utils::jwt::{create_jwt, verify_jwt};
-use crate::utils::password::{self, hash_password, verify_password};
+use crate::utils::jwt::{create_jwt};
+use crate::utils::password::{ hash_password, verify_password};
 use crate::{AppState, ErrorResponse};
-use actix_web::{FromRequest, HttpMessage};
-use actix_web::body::BoxBody;
-use actix_web::dev::{ServiceRequest, ServiceResponse};
-use actix_web::error::{ErrorBadRequest, ErrorInternalServerError, ErrorUnauthorized};
-use actix_web::http::header::USER_AGENT;
-use actix_web::middleware::Next;
+
+
+use actix_web::error::{ErrorInternalServerError};
+
 use actix_web::{
-    HttpResponse, Responder, Result, error, get,
-    http::StatusCode,
+    HttpResponse, Result, error, 
     post,
     web::{Data, Json},
 };
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize};
 use sqlx::query;
+
 #[derive(Deserialize, Debug)]
 struct CreateUser {
     first_name: String,
@@ -96,55 +92,4 @@ async fn signin(data: Data<AppState>, user_info: Json<LoginUser>) -> Result<Http
     let jwt_token = create_jwt(record.id.to_string()).map_err(ErrorInternalServerError)?;
 
     Ok(HttpResponse::Ok().json(serde_json::json!({"message": "Success", "auth_token": jwt_token})))
-}
-
-
-
-
-#[derive(Clone, Debug)]
-pub struct AuthUser {
-    pub user_id: String,
-}
-impl  FromRequest for AuthUser {
-    type Error = actix_web::Error;
-    type Future = Ready<Result<Self, Self::Error>>;
-
-    fn from_request(req: &actix_web::HttpRequest, payload: &mut actix_web::dev::Payload) -> Self::Future {
-        let user = req.extensions().get::<AuthUser>().cloned();
-        match user {
-            Some(user) => ready(Ok(user)),
-            None => ready(Err(ErrorUnauthorized("Unauthorized")))
-        }
-    }
-}
-pub fn map_error_to_json(error: &str) -> serde_json::Value {
-    serde_json::json!({"message": error })
-}
-fn auth_guard(authorization: &str) -> actix_web::Result<AuthUser> {
-    let token: Vec<&str> = authorization.split(" ").collect();
-    let (_type, token) = (token.get(0), token.get(1));
-
-    if _type.is_none() {
-        return Err(ErrorUnauthorized(map_error_to_json("Invalid authorization")));
-    } else if token.is_none() {
-        return Err(ErrorUnauthorized(map_error_to_json("Invalid authorization")));
-    } else if *_type.unwrap() != "Bearer" {
-        return Err(ErrorUnauthorized(map_error_to_json("Invalid authorization")));
-    }
-    let token = *token.unwrap();
-    let claims = verify_jwt(token).map_err(ErrorUnauthorized)?;
-
-    return Ok(AuthUser {
-        user_id: claims.sub,
-    });
-}
-
-pub async fn auth(req: ServiceRequest, next: Next<BoxBody>) -> Result<ServiceResponse<BoxBody>> {
-    let token = req.headers().get("authorization");
-    if token.is_none() {
-        return Ok(req.into_response(HttpResponse::Unauthorized().json(serde_json::json!({"message": "Missing token"}))));
-    }
-    let user = auth_guard(token.unwrap().to_str().map_err(ErrorBadRequest)?)?;
-    req.extensions_mut().insert(user);
-    next.call(req).await
 }
